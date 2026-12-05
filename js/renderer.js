@@ -265,11 +265,70 @@
     ctx.restore();
   }
 
+  function drawParticleTrail(trail) {
+    const s = G.state;
+    const r = trail.trackRadius;
+    const halfArc = trail.currentArc / 2;
+    const startA = trail.angle - halfArc;
+    const endA = trail.angle + halfArc;
+    const ccw = trail.orbitSpeed < 0;
+
+    ctx.save();
+    ctx.translate(G.ARENA.CX, G.ARENA.CY);
+
+    if (s.warmupRemaining > 0) {
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = "rgba(255, 110, 175, 0.38)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, startA, endA);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
+
+    ctx.strokeStyle = `rgba(255, 71, 148, ${0.22 + 0.14 * trail.decayIntensity})`;
+    ctx.lineWidth = trail.thickness * 1.85;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, 0, r, startA, endA);
+    ctx.stroke();
+
+    const segments = 10;
+    for (let i = 0; i < segments; i++) {
+      const t0 = i / segments;
+      const t1 = (i + 1) / segments;
+      const a0 = ccw ? endA - (endA - startA) * t0 : startA + (endA - startA) * t0;
+      const a1 = ccw ? endA - (endA - startA) * t1 : startA + (endA - startA) * t1;
+      const alpha = 0.25 + 0.75 * Math.pow(t1, 1.3);
+      ctx.strokeStyle = t1 > 0.72 ? `rgba(255, 200, 90, ${alpha})` : `rgba(255, 68, 145, ${alpha})`;
+      ctx.lineWidth = Math.max(3, trail.thickness * (0.4 + 0.65 * t1));
+      ctx.beginPath();
+      ctx.arc(0, 0, r, ccw ? a1 : a0, ccw ? a0 : a1);
+      ctx.stroke();
+    }
+
+    const headA = ccw ? startA : endA;
+    ctx.fillStyle = "#ffe58f";
+    ctx.beginPath();
+    ctx.arc(
+      Math.cos(headA) * r,
+      Math.sin(headA) * r,
+      5.2 + Math.sin(s.timeElapsed * 16 + trail.phase) * 1.1,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.restore();
+  }
+
   G.drawScene = function () {
     const s = G.state;
     s.uiButtons = [];
     const strobeFactor = s.strobeActiveTimer > 0 ? Math.min(1, s.strobeActiveTimer / 0.5) : 0;
     drawChamberBackground(strobeFactor);
+    for (const trail of s.trails) drawParticleTrail(trail);
     for (const gear of s.gears) drawGearUnit(gear, !gear.frozen && G.isGearAligned(gear), strobeFactor);
   };
 })(window);
