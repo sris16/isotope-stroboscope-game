@@ -55,5 +55,59 @@
     });
 
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    window.addEventListener("keydown", (e) => {
+      G.sound.ensureContext();
+      s.input.keys[e.code] = true;
+
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (["KeyA", "KeyD", "KeyW", "KeyS", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)) {
+        s.input.lastInputMode = "keyboard";
+      }
+
+      if (e.code === "KeyM") {
+        G.sound.toggleMute();
+        return;
+      }
+
+      if (e.code === "KeyP" || e.code === "Escape") {
+        if (s.mode === "playing" || s.mode === "paused") {
+          G.togglePause();
+        }
+        return;
+      }
+
+      if (e.code === "KeyR") {
+        if (s.mode !== "title") G.loadLevel(s.levelIndex, false);
+        return;
+      }
+
+      if (e.code === "Space" || e.code === "Enter") {
+        if (s.transitionLock > 0) return;
+
+        if (s.mode === "title") {
+          G.loadLevel(0, false);
+        } else if (s.mode === "level_clear") {
+          G.loadLevel(1, true);
+        } else if (s.mode === "victory") {
+          G.loadLevel(0, false);
+        } else if (s.mode === "game_over") {
+          G.loadLevel(s.levelIndex, false);
+        } else if (s.mode === "playing") {
+          G.fireShutterDisc();
+        }
+        return;
+      }
+
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") && s.mode === "playing") {
+        G.triggerHalfLifeStrobe();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      s.input.keys[e.code] = false;
+    });
   };
 })(window);
