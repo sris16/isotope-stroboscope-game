@@ -87,6 +87,55 @@
     G.sound.playStrobePulse();
   };
 
+  G.raycastAimPreview = function () {
+    const s = G.state;
+    const rig = s.rig;
+    const step = 6;
+    const maxDist = 360;
+    const cos = Math.cos(rig.aimAngle);
+    const sin = Math.sin(rig.aimAngle);
+    let px = rig.x + cos * 24;
+    let py = rig.y + sin * 24;
+
+    for (let d = 0; d <= maxDist; d += step) {
+      const x = px + cos * d;
+      const y = py + sin * d;
+      const dxC = x - G.ARENA.CX;
+      const dyC = y - G.ARENA.CY;
+      const distC = Math.hypot(dxC, dyC);
+
+      if (distC < G.ARENA.CORE_RADIUS * 0.72) {
+        return { x, y, type: "core", aligned: false };
+      }
+
+      if (s.warmupRemaining <= 0) {
+        const ang = Math.atan2(dyC, dxC);
+        for (const trail of s.trails) {
+          if (
+            Math.abs(distC - trail.trackRadius) <= trail.thickness * 0.75 + 5 &&
+            Math.abs(G.angleDiff(ang, trail.angle)) <= trail.currentArc * 0.5
+          ) {
+            return { x, y, type: "trail", aligned: false };
+          }
+        }
+      }
+
+      for (const gear of s.gears) {
+        if (gear.frozen) continue;
+        if (Math.hypot(x - gear.x, y - gear.y) <= gear.radius + 4) {
+          return { x, y, type: "gear", aligned: G.isGearAligned(gear) };
+        }
+      }
+    }
+
+    return {
+      x: px + cos * maxDist,
+      y: py + sin * maxDist,
+      type: "none",
+      aligned: false,
+    };
+  };
+
   function handleGearHit(gear, disc) {
     const s = G.state;
     const cfg = G.LEVELS[s.levelIndex];
