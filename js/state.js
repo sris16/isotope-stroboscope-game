@@ -3,8 +3,43 @@
 
   const G = (global.IsotopeGame = global.IsotopeGame || {});
 
+  function loadBestStats() {
+    try {
+      const raw = localStorage.getItem(G.STORAGE_KEY);
+      if (!raw) return { bestScore: 0, bestRank: "-" };
+      const parsed = JSON.parse(raw);
+      return {
+        bestScore: Number(parsed.bestScore) || 0,
+        bestRank: typeof parsed.bestRank === "string" ? parsed.bestRank : "-",
+      };
+    } catch (_e) {
+      return { bestScore: 0, bestRank: "-" };
+    }
+  }
+
+  function saveBestStats(score, rank) {
+    const rankOrder = { "-": 0, C: 1, B: 2, A: 3, S: 4 };
+    const current = G.state.best;
+    let updated = false;
+    if (score > current.bestScore) {
+      current.bestScore = score;
+      updated = true;
+    }
+    if ((rankOrder[rank] || 0) > (rankOrder[current.bestRank] || 0)) {
+      current.bestRank = rank;
+      updated = true;
+    }
+    if (updated) {
+      try {
+        localStorage.setItem(G.STORAGE_KEY, JSON.stringify(current));
+      } catch (_e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+  }
+
   G.state = {
-    mode: "title",
+    mode: "title", // title | playing | paused | level_clear | victory | game_over
     levelIndex: 0,
     timeElapsed: 0,
     timer: 52,
@@ -22,7 +57,7 @@
     strobeActiveTimer: 0,
     screenShake: 0,
     chamberFlash: 0,
-    best: { bestScore: 0, bestRank: "-" },
+    best: loadBestStats(),
     rig: {
       railAngle: Math.PI / 2,
       aimAngle: -Math.PI / 2,
@@ -48,6 +83,15 @@
     hoveredButtonId: null,
   };
 
+  G.computeRank = function (score) {
+    if (score >= 6500) return "S";
+    if (score >= 4200) return "A";
+    if (score >= 2500) return "B";
+    return "C";
+  };
+
+  G.recordVictoryStats = saveBestStats;
+
   G.updateRigPosition = function () {
     const s = G.state;
     s.rig.x = G.ARENA.CX + Math.cos(s.rig.railAngle) * G.ARENA.RIG_RAIL_RADIUS;
@@ -60,6 +104,16 @@
       G.state.transitionLock = 0.45;
     } else {
       G.state.transitionLock = 0;
+    }
+  };
+
+  G.togglePause = function () {
+    if (G.state.mode === "playing") {
+      G.state.mode = "paused";
+      G.sound.playPause(true);
+    } else if (G.state.mode === "paused") {
+      G.state.mode = "playing";
+      G.sound.playPause(false);
     }
   };
 
