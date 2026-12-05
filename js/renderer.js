@@ -538,6 +538,65 @@
     );
   }
 
+  function drawOverlayCard() {
+    const s = G.state;
+    if (s.mode === "playing") return;
+
+    ctx.fillStyle = "rgba(4, 9, 18, 0.72)";
+    ctx.fillRect(0, G.ARENA.HUD_TOP, G.ARENA.WIDTH, G.ARENA.FOOTER_BOTTOM - G.ARENA.HUD_TOP);
+
+    if (s.mode === "title") {
+      const cw = 560;
+      const ch = 404;
+      const cx = (G.ARENA.WIDTH - cw) / 2;
+      const cy = 142;
+
+      drawRoundedBox(cx, cy, cw, ch, 14, "rgba(10, 22, 38, 0.94)", "rgba(72, 219, 251, 0.55)", 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#7ef9ff";
+      ctx.font = "700 12px monospace";
+      ctx.fillText("HALF-LIFE STROBOSCOPE ARCADE", G.ARENA.CX, cy + 30);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 32px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("ISOTOPE STROBOSCOPE", G.ARENA.CX, cy + 64);
+
+      ctx.fillStyle = "#a5cce8";
+      ctx.font = "500 13.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("Freeze fast-spinning cyclotron gears at green Boarding Gaps to stabilize the ring.", G.ARENA.CX, cy + 96);
+
+      [
+        { badge: "FLASH DISC", color: "#38e8ff", desc: "Left-Click / Space when a gear's green gap aligns with its bracket." },
+        { badge: "HALF-LIFE", color: "#2eff9b", desc: "Right-Click / Shift to emit a strobe pulse that halves gear spin speed." },
+        { badge: "COMBO +TIME", color: "#ffe57f", desc: "Chain clean freezes past decaying particle trails to extend the timer!" },
+      ].forEach((row, i) => {
+        const ry = cy + 122 + i * 52;
+        drawRoundedBox(cx + 34, ry, cw - 68, 42, 8, "rgba(18, 38, 62, 0.8)", "rgba(72, 219, 251, 0.22)", 1);
+        drawRoundedBox(cx + 44, ry + 9, 102, 24, 5, "rgba(10, 22, 38, 0.95)", row.color, 1.2);
+        ctx.fillStyle = row.color;
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(row.badge, cx + 95, ry + 21);
+        ctx.fillStyle = "#d9eeff";
+        ctx.font = "500 12.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(row.desc, cx + 158, ry + 21);
+      });
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#8cb4d4";
+      ctx.font = "700 12px monospace";
+      ctx.fillText(
+        `BEST SCORE: ${s.best.bestScore}   •   BEST RANK: ${s.best.bestRank}`,
+        G.ARENA.CX,
+        cy + 298
+      );
+
+      addButton("start_l1", cx + 44, cy + 324, 226, 46, "START LEVEL 1 (TUTORIAL)", "primary", () => G.loadLevel(0, false));
+      addButton("start_l2", cx + 290, cy + 324, 226, 46, "PLAY LEVEL 2 (FINALE)", "secondary", () => G.loadLevel(1, false));
+    }
+  }
+
   G.drawScene = function () {
     const s = G.state;
     s.uiButtons = [];
@@ -612,5 +671,6 @@
 
     ctx.restore();
     drawHUD();
+    drawOverlayCard();
   };
 })(window);
