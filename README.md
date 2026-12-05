@@ -33,3 +33,6 @@ A flash-driven 2D HTML5 Canvas arcade game where players operate a half-life str
     ├── input.js        # Mouse & keyboard handlers
     └── main.js         # Animation loop & bootstrap
 ```
+
+## Running Locally
+Open `index.html` directly in any modern browser—no build step or server required.
