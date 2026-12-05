@@ -323,6 +323,75 @@
     ctx.restore();
   }
 
+  function drawStroboscopeRig() {
+    const s = G.state;
+    const rig = s.rig;
+    const hit = G.raycastAimPreview();
+    const muzzleX = rig.x + Math.cos(rig.aimAngle) * 24;
+    const muzzleY = rig.y + Math.sin(rig.aimAngle) * 24;
+
+    ctx.save();
+    const laserGrad = ctx.createLinearGradient(muzzleX, muzzleY, hit.x, hit.y);
+    const beamColor =
+      hit.type === "trail"
+        ? "255, 95, 160"
+        : hit.type === "gear" && hit.aligned
+        ? "46, 255, 155"
+        : "110, 248, 255";
+    laserGrad.addColorStop(0, `rgba(${beamColor}, 0.62)`);
+    laserGrad.addColorStop(0.7, `rgba(${beamColor}, 0.22)`);
+    laserGrad.addColorStop(1, `rgba(${beamColor}, 0.05)`);
+
+    ctx.setLineDash([7, 7]);
+    ctx.strokeStyle = laserGrad;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(muzzleX, muzzleY);
+    ctx.lineTo(hit.x, hit.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (hit.type === "gear" || hit.type === "trail") {
+      ctx.strokeStyle =
+        hit.type === "trail" ? "#ff5fa0" : hit.aligned ? "#2eff9b" : "#ffcf56";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(rig.x, rig.y);
+    ctx.rotate(rig.aimAngle);
+    if (s.strobeActiveTimer > 0) {
+      ctx.strokeStyle = "rgba(126, 249, 255, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.drawImage(G.sprites.rig, -32, -32);
+    if (rig.flashCooldown > 0.1) {
+      ctx.fillStyle = "rgba(210, 255, 255, 0.75)";
+      ctx.beginPath();
+      ctx.arc(24, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const railAngle = Math.atan2(rig.y - G.ARENA.CY, rig.x - G.ARENA.CX);
+    ctx.save();
+    ctx.translate(G.ARENA.CX, G.ARENA.CY);
+    ctx.strokeStyle = s.strobeEnergy >= 40 ? "rgba(72, 219, 251, 0.75)" : "rgba(255, 190, 90, 0.55)";
+    ctx.lineWidth = 3;
+    const arcHalf = 0.08 * (s.strobeEnergy / 100);
+    if (arcHalf > 0.005) {
+      ctx.beginPath();
+      ctx.arc(0, 0, G.ARENA.RIG_RAIL_RADIUS + 14, railAngle - arcHalf, railAngle + arcHalf);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   G.drawScene = function () {
     const s = G.state;
     s.uiButtons = [];
@@ -330,5 +399,6 @@
     drawChamberBackground(strobeFactor);
     for (const trail of s.trails) drawParticleTrail(trail);
     for (const gear of s.gears) drawGearUnit(gear, !gear.frozen && G.isGearAligned(gear), strobeFactor);
+    drawStroboscopeRig();
   };
 })(window);
