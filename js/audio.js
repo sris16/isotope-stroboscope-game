@@ -70,6 +70,38 @@
     playDeflect() {
       this.playTone("sawtooth", 210, 95, 0.15, 0.12);
     }
+
+    playTrailBlock() {
+      this.playTone("square", 160, 75, 0.18, 0.11);
+    }
+
+    playTrailsActivated() {
+      this.playTone("triangle", 320, 640, 0.16, 0.12, 0);
+      this.playTone("triangle", 480, 780, 0.18, 0.11, 0.08);
+    }
+
+    playPause(paused) {
+      this.playTone("sine", paused ? 520 : 380, paused ? 380 : 560, 0.1, 0.09);
+    }
+
+    playTimerTick(secondsLeft) {
+      const sec = Math.ceil(secondsLeft);
+      if (sec === this.lastTickSec || sec > 10 || sec <= 0) return;
+      this.lastTickSec = sec;
+      this.playTone("sine", sec <= 3 ? 980 : 720, sec <= 3 ? 980 : 720, 0.06, 0.06);
+    }
+
+    playLevelClear() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        this.playTone("triangle", f, f, 0.35, 0.14, idx * 0.075);
+      });
+    }
+
+    playGameOver() {
+      [330, 261.6, 196, 146.8].forEach((f, idx) => {
+        this.playTone("sawtooth", f, f, 0.25, 0.11, idx * 0.09);
+      });
+    }
   }
 
   G.sound = new SoundEngine();
