@@ -54,6 +54,22 @@
     playFlash() {
       this.playTone("triangle", 760, 280, 0.095, 0.14);
     }
+
+    playStrobePulse() {
+      this.playTone("sine", 520, 130, 0.36, 0.15);
+      this.playTone("square", 1040, 260, 0.26, 0.08);
+    }
+
+    playCleanFreeze(combo) {
+      const base = 440 * Math.pow(1.075, Math.min(combo, 10));
+      [base, base * 1.25, base * 1.5].forEach((freq, idx) => {
+        this.playTone(idx === 0 ? "triangle" : "sine", freq, freq, 0.22, 0.13, idx * 0.04);
+      });
+    }
+
+    playDeflect() {
+      this.playTone("sawtooth", 210, 95, 0.15, 0.12);
+    }
   }
 
   G.sound = new SoundEngine();
