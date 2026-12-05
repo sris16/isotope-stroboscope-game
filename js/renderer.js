@@ -594,6 +594,106 @@
 
       addButton("start_l1", cx + 44, cy + 324, 226, 46, "START LEVEL 1 (TUTORIAL)", "primary", () => G.loadLevel(0, false));
       addButton("start_l2", cx + 290, cy + 324, 226, 46, "PLAY LEVEL 2 (FINALE)", "secondary", () => G.loadLevel(1, false));
+    } else if (s.mode === "paused") {
+      const cw = 420;
+      const ch = 252;
+      const cx = (G.ARENA.WIDTH - cw) / 2;
+      const cy = 210;
+
+      drawRoundedBox(cx, cy, cw, ch, 14, "rgba(10, 22, 38, 0.96)", "#48dbfb", 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#7ef9ff";
+      ctx.font = "700 12px monospace";
+      ctx.fillText("CONTAINMENT PAUSED", G.ARENA.CX, cy + 36);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("CHAMBER ON HOLD", G.ARENA.CX, cy + 74);
+      ctx.fillStyle = "#a5cce8";
+      ctx.font = "500 13.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("Press P or Esc to resume the stroboscope rig.", G.ARENA.CX, cy + 114);
+
+      addButton("resume_btn", cx + 44, cy + 152, 160, 44, "RESUME [P]", "emerald", () => G.togglePause());
+      addButton("pause_restart", cx + 216, cy + 152, 160, 44, "RESTART [R]", "secondary", () => G.loadLevel(s.levelIndex, false));
+      addButton("pause_title", cx + 120, cy + 204, 180, 34, "TITLE SCREEN", "secondary", () => G.initTitlePreview());
+    } else if (s.mode === "level_clear") {
+      const cw = 480;
+      const ch = 300;
+      const cx = (G.ARENA.WIDTH - cw) / 2;
+      const cy = 190;
+
+      drawRoundedBox(cx, cy, cw, ch, 14, "rgba(10, 26, 36, 0.95)", "#2eff9b", 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2eff9b";
+      ctx.font = "700 13px monospace";
+      ctx.fillText("TUTORIAL CHAMBER STABILIZED", G.ARENA.CX, cy + 36);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("LEVEL 1 COMPLETE", G.ARENA.CX, cy + 72);
+      const accuracy = s.shotsFired > 0 ? Math.round((s.cleanPasses / s.shotsFired) * 100) : 100;
+      ctx.fillStyle = "#cbe8ff";
+      ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`Time Left: ${s.timer.toFixed(1)}s   •   Max Combo: x${s.maxCombo}   •   Accuracy: ${accuracy}%`, G.ARENA.CX, cy + 120);
+      ctx.fillStyle = "#ffe57f";
+      ctx.font = "700 18px monospace";
+      ctx.fillText(`TOTAL SCORE: ${s.score}`, G.ARENA.CX, cy + 156);
+      ctx.fillStyle = "#ff9ac6";
+      ctx.font = "600 12.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("Next: High-Pressure Finale — active particle trails & faster gears!", G.ARENA.CX, cy + 194);
+      addButton("next_l2", cx + 44, cy + 224, 228, 46, "ENTER LEVEL 2 [SPACE]", "emerald", () => G.loadLevel(1, true));
+      addButton("replay_l1", cx + 286, cy + 224, 150, 46, "REPLAY [R]", "secondary", () => G.loadLevel(0, false));
+    } else if (s.mode === "victory") {
+      const cw = 500;
+      const ch = 330;
+      const cx = (G.ARENA.WIDTH - cw) / 2;
+      const cy = 175;
+
+      drawRoundedBox(cx, cy, cw, ch, 14, "rgba(10, 26, 38, 0.95)", "#2eff9b", 2.2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2eff9b";
+      ctx.font = "700 13px monospace";
+      ctx.fillText("ALL CYCLOTRON RINGS LOCKED", G.ARENA.CX, cy + 36);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("CHAMBER STABILIZED — VICTORY!", G.ARENA.CX, cy + 72);
+      const accuracy = s.shotsFired > 0 ? Math.round((s.cleanPasses / s.shotsFired) * 100) : 100;
+      const grade = G.computeRank(s.score);
+      ctx.fillStyle = "#ffe57f";
+      ctx.font = "800 40px monospace";
+      ctx.fillText(`RANK ${grade}`, G.ARENA.CX, cy + 128);
+      ctx.fillStyle = "#cbe8ff";
+      ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`Time Left: ${s.timer.toFixed(1)}s   •   Best Combo: x${s.maxCombo}   •   Accuracy: ${accuracy}%`, G.ARENA.CX, cy + 174);
+      ctx.fillStyle = "#7ef9ff";
+      ctx.font = "700 19px monospace";
+      ctx.fillText(`FINAL SCORE: ${s.score}`, G.ARENA.CX, cy + 206);
+      ctx.fillStyle = "#8cb4d4";
+      ctx.font = "700 12px monospace";
+      ctx.fillText(`ALL-TIME BEST: ${s.best.bestScore} (RANK ${s.best.bestRank})`, G.ARENA.CX, cy + 232);
+      addButton("play_again", cx + 44, cy + 256, 200, 46, "PLAY AGAIN (LVL 1)", "emerald", () => G.loadLevel(0, false));
+      addButton("retry_l2", cx + 258, cy + 256, 198, 46, "RETRY LEVEL 2 [R]", "secondary", () => G.loadLevel(1, false));
+    } else if (s.mode === "game_over") {
+      const cw = 470;
+      const ch = 286;
+      const cx = (G.ARENA.WIDTH - cw) / 2;
+      const cy = 196;
+
+      drawRoundedBox(cx, cy, cw, ch, 14, "rgba(32, 10, 20, 0.95)", "#ff5d7a", 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ff5d7a";
+      ctx.font = "700 13px monospace";
+      ctx.fillText("COUNTDOWN EXPIRED", G.ARENA.CX, cy + 36);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("CONTAINMENT BREACH", G.ARENA.CX, cy + 74);
+      const lockedCount = s.gears.filter((g) => g.frozen).length;
+      ctx.fillStyle = "#f2c6d4";
+      ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`Units Locked: ${lockedCount} / ${s.gears.length}   •   Best Combo: x${s.maxCombo}`, G.ARENA.CX, cy + 124);
+      ctx.fillStyle = "#ffe57f";
+      ctx.font = "700 18px monospace";
+      ctx.fillText(`SCORE: ${s.score}`, G.ARENA.CX, cy + 162);
+      addButton("retry_cur", cx + 44, cy + 206, 186, 46, "RESTART LEVEL [R]", "primary", () => G.loadLevel(s.levelIndex, false));
+      addButton("to_title", cx + 244, cy + 206, 182, 46, "TITLE SCREEN", "secondary", () => G.initTitlePreview());
     }
   }
 
