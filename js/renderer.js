@@ -11,6 +11,49 @@
     ctx = canvasEl.getContext("2d");
   };
 
+  function drawRoundedBox(x, y, w, h, r, fill, stroke, lineWidth) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth || 1.5;
+      ctx.stroke();
+    }
+  }
+
+  function addButton(id, x, y, w, h, label, variant, onClick) {
+    const s = G.state;
+    const hovered = s.hoveredButtonId === id;
+    let fill = "rgba(18, 42, 68, 0.9)";
+    let stroke = "#48dbfb";
+    let textColor = "#e6faff";
+
+    if (variant === "primary") {
+      fill = hovered ? "#22b8cf" : "#1294ad";
+      stroke = "#7ef9ff";
+      textColor = "#ffffff";
+    } else if (variant === "emerald") {
+      fill = hovered ? "#1eb877" : "#148f5c";
+      stroke = "#5effb8";
+      textColor = "#ffffff";
+    } else if (variant === "secondary") {
+      fill = hovered ? "rgba(35, 68, 102, 0.95)" : "rgba(16, 33, 54, 0.9)";
+      stroke = hovered ? "#7ef9ff" : "rgba(126, 249, 255, 0.45)";
+    }
+
+    drawRoundedBox(x, y, w, h, 8, fill, stroke, hovered ? 2.2 : 1.5);
+    ctx.fillStyle = textColor;
+    ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    s.uiButtons.push({ id, x, y, w, h, onClick });
+  }
+
   function drawChamberBackground(strobeFactor) {
     const { WIDTH, HEIGHT, CX, CY, CORE_RADIUS, INNER_RING_RADIUS, INNER_TRAIL_RADIUS, MIDDLE_RING_RADIUS, OUTER_TRAIL_RADIUS, RIG_RAIL_RADIUS } = G.ARENA;
     const s = G.state;
@@ -88,10 +131,145 @@
     ctx.restore();
   }
 
+  function drawGearUnit(gear, isAligned, strobeFactor) {
+    const s = G.state;
+    const r = gear.radius;
+    const halfGap = gear.gapArc / 2;
+
+    ctx.save();
+    if (gear.frozen) {
+      ctx.strokeStyle = "rgba(46, 255, 155, 0.28)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(G.ARENA.CX, G.ARENA.CY);
+      ctx.lineTo(gear.x, gear.y);
+      ctx.stroke();
+    }
+
+    ctx.translate(gear.x, gear.y);
+    if (gear.frozen || isAligned) {
+      const haloR = r + 15 + Math.sin(s.timeElapsed * 10) * 1.5;
+      const halo = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, haloR);
+      halo.addColorStop(0, gear.frozen ? "rgba(46, 255, 155, 0.28)" : "rgba(46, 255, 155, 0.36)");
+      halo.addColorStop(1, "rgba(46, 255, 155, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.rotate(gear.angle);
+    if (gear.jitterTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+    }
+
+    if (strobeFactor > 0 && !gear.frozen) {
+      ctx.save();
+      ctx.rotate(-gear.spinSpeed * 0.08);
+      ctx.globalAlpha = 0.28 * strobeFactor;
+      ctx.strokeStyle = "#7ef9ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 2, halfGap, Math.PI * 2 - halfGap);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const toothOuter = r + 4.5;
+    const toothInner = r - 1.5;
+    const toothStep = (Math.PI * 2) / gear.teeth;
+
+    ctx.fillStyle = gear.frozen ? "#195c50" : isAligned ? "#244d5c" : "#22344d";
+    ctx.strokeStyle = gear.frozen ? "#2eff9b" : isAligned ? "#6bffb8" : "#67a4d4";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.arc(0, 0, toothInner, halfGap, Math.PI * 2 - halfGap);
+    ctx.arc(0, 0, r * 0.54, Math.PI * 2 - halfGap, halfGap, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (let i = 0; i < gear.teeth; i++) {
+      const a = i * toothStep;
+      if (Math.abs(G.angleDiff(a, 0)) < halfGap + 0.14) continue;
+      const tHalf = toothStep * 0.24;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - tHalf) * (toothInner - 1), Math.sin(a - tHalf) * (toothInner - 1));
+      ctx.lineTo(Math.cos(a - tHalf * 0.65) * toothOuter, Math.sin(a - tHalf * 0.65) * toothOuter);
+      ctx.lineTo(Math.cos(a + tHalf * 0.65) * toothOuter, Math.sin(a + tHalf * 0.65) * toothOuter);
+      ctx.lineTo(Math.cos(a + tHalf) * (toothInner - 1), Math.sin(a + tHalf) * (toothInner - 1));
+      ctx.closePath();
+      ctx.fillStyle = gear.frozen ? "#24806d" : "#2d4869";
+      ctx.fill();
+      ctx.strokeStyle = gear.frozen ? "#2eff9b" : "#77bce8";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = gear.frozen
+      ? "rgba(46, 255, 155, 0.42)"
+      : isAligned
+      ? "rgba(46, 255, 155, 0.52)"
+      : "rgba(46, 255, 155, 0.24)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 2, -halfGap, halfGap);
+    ctx.arc(0, 0, r * 0.54, halfGap, -halfGap, true);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#2eff9b";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 1.5, -halfGap, halfGap);
+    ctx.stroke();
+    [-halfGap, halfGap].forEach((edge) => {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(edge) * (r * 0.52), Math.sin(edge) * (r * 0.52));
+      ctx.lineTo(Math.cos(edge) * (r + 5), Math.sin(edge) * (r + 5));
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(gear.gateAngle);
+    const gateColor = gear.frozen ? "#2eff9b" : isAligned ? "#4dffaa" : "#ffcf56";
+    ctx.strokeStyle = gateColor;
+    ctx.lineWidth = isAligned || gear.frozen ? 3 : 2.2;
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 9, side * 0.26 - 0.16 * side, side * 0.26 + 0.12 * side, side < 0);
+      ctx.stroke();
+    });
+    ctx.fillStyle = gateColor;
+    ctx.beginPath();
+    ctx.moveTo(r + 14, -4.5);
+    ctx.lineTo(r + 7, 0);
+    ctx.lineTo(r + 14, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = gear.frozen ? "#124236" : isAligned ? "#13473a" : "#0b1624";
+    ctx.strokeStyle = gear.frozen ? "#2eff9b" : isAligned ? "#4dffaa" : "#48dbfb";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = gear.frozen ? "#2eff9b" : isAligned ? "#4dffaa" : "#ffcf56";
+    ctx.beginPath();
+    ctx.arc(0, 0, gear.frozen ? 5.5 : isAligned ? 5 : 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   G.drawScene = function () {
     const s = G.state;
     s.uiButtons = [];
     const strobeFactor = s.strobeActiveTimer > 0 ? Math.min(1, s.strobeActiveTimer / 0.5) : 0;
     drawChamberBackground(strobeFactor);
+    for (const gear of s.gears) drawGearUnit(gear, !gear.frozen && G.isGearAligned(gear), strobeFactor);
   };
 })(window);
