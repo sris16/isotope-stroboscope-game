@@ -392,13 +392,225 @@
     ctx.restore();
   }
 
+  function drawHUD() {
+    const s = G.state;
+    const cfg = G.LEVELS[s.levelIndex];
+
+    ctx.fillStyle = "rgba(7, 15, 28, 0.9)";
+    ctx.fillRect(0, 0, G.ARENA.WIDTH, G.ARENA.HUD_TOP);
+    ctx.strokeStyle = "rgba(72, 219, 251, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, G.ARENA.HUD_TOP);
+    ctx.lineTo(G.ARENA.WIDTH, G.ARENA.HUD_TOP);
+    ctx.stroke();
+
+    drawRoundedBox(14, 11, 70, 22, 5, "rgba(72, 219, 251, 0.16)", "rgba(72, 219, 251, 0.55)", 1);
+    ctx.fillStyle = "#7ef9ff";
+    ctx.font = "700 12px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(cfg.code, 49, 22);
+
+    ctx.fillStyle = "#e2f1ff";
+    ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(cfg.title, 94, 22);
+
+    const lockedCount = s.gears.filter((g) => g.frozen).length;
+    ctx.fillStyle = "#95b8d4";
+    ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`UNITS ${lockedCount}/${s.gears.length}`, 16, 48);
+
+    for (let i = 0; i < s.gears.length; i++) {
+      const locked = i < lockedCount;
+      ctx.fillStyle = locked ? "#2eff9b" : "rgba(72, 219, 251, 0.18)";
+      ctx.strokeStyle = locked ? "#9dffcf" : "rgba(72, 219, 251, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(98 + i * 18, 43, 13, 9, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const isUrgent = s.timer <= 10 && s.mode === "playing";
+    const timerColor = s.timerFlash > 0
+      ? "#2eff9b"
+      : isUrgent
+      ? Math.floor(s.timeElapsed * 5) % 2 === 0
+        ? "#ff5d7a"
+        : "#ffb3c1"
+      : "#ffffff";
+
+    drawRoundedBox(
+      G.ARENA.CX - 92,
+      8,
+      184,
+      48,
+      8,
+      isUrgent ? "rgba(90, 14, 30, 0.72)" : "rgba(12, 28, 46, 0.85)",
+      s.timerFlash > 0 ? "#2eff9b" : isUrgent ? "#ff5d7a" : "rgba(72, 219, 251, 0.4)",
+      1.5
+    );
+    ctx.fillStyle = "#8cb4d4";
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("CONTAINMENT TIMER", G.ARENA.CX, 20);
+    ctx.fillStyle = timerColor;
+    ctx.font = "700 22px monospace";
+    ctx.fillText(`${s.timer.toFixed(1)}s`, G.ARENA.CX, 41);
+
+    if (s.timerFlash > 0 && s.lastTimerBonus > 0) {
+      ctx.fillStyle = "#2eff9b";
+      ctx.font = "700 12px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`+${s.lastTimerBonus.toFixed(1)}s`, G.ARENA.CX + 98, 34);
+    } else if (s.mode === "playing" || s.mode === "paused") {
+      ctx.textAlign = "left";
+      ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillStyle = s.warmupRemaining > 0 ? "#ffcf56" : "#ff78b4";
+      ctx.fillText(
+        s.warmupRemaining > 0 ? `TRAILS IN ${Math.ceil(s.warmupRemaining)}s` : "TRAILS CYCLING",
+        G.ARENA.CX + 100,
+        34
+      );
+    }
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = s.combo >= 2 ? "#ffe57f" : "#95b8d4";
+    ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`COMBO x${s.combo}`, 714, 21);
+    ctx.fillStyle = "#e6faff";
+    ctx.font = "700 15px monospace";
+    ctx.fillText(`SCORE ${s.score}`, 714, 43);
+
+    ctx.textAlign = "left";
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = s.strobeActiveTimer > 0 ? "#2eff9b" : s.strobeEnergy >= 40 ? "#7ef9ff" : "#ffcf56";
+    ctx.fillText(
+      s.strobeActiveTimer > 0
+        ? `STROBE ${s.strobeActiveTimer.toFixed(1)}s`
+        : s.strobeEnergy >= 40
+        ? "STROBE READY"
+        : "RECHARGING",
+      732,
+      17
+    );
+    drawRoundedBox(732, 26, 98, 12, 4, "rgba(10, 22, 38, 0.95)", "rgba(72, 219, 251, 0.4)", 1);
+    const fillPct = s.strobeActiveTimer > 0 ? s.strobeActiveTimer / 2.8 : s.strobeEnergy / 100;
+    if (fillPct > 0.01) {
+      drawRoundedBox(
+        733.5,
+        27.5,
+        Math.max(4, 95 * fillPct),
+        9,
+        3,
+        s.strobeActiveTimer > 0 ? "#2eff9b" : s.strobeEnergy >= 40 ? "#38e8ff" : "#ffcf56",
+        null
+      );
+    }
+
+    addButton("hud_pause", 838, 12, 34, 40, s.mode === "paused" ? "▶" : "II", "secondary", () => {
+      G.togglePause();
+    });
+    addButton("hud_mute", 876, 12, 36, 40, G.sound.muted ? "OFF" : "SFX", "secondary", () => {
+      G.sound.toggleMute();
+    });
+    addButton("hud_restart", 916, 12, 32, 40, "R", "secondary", () => {
+      if (s.mode !== "title") G.loadLevel(s.levelIndex, false);
+    });
+
+    ctx.fillStyle = "rgba(7, 15, 28, 0.88)";
+    ctx.fillRect(0, G.ARENA.FOOTER_BOTTOM, G.ARENA.WIDTH, G.ARENA.HEIGHT - G.ARENA.FOOTER_BOTTOM);
+    ctx.strokeStyle = "rgba(72, 219, 251, 0.2)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, G.ARENA.FOOTER_BOTTOM);
+    ctx.lineTo(G.ARENA.WIDTH, G.ARENA.FOOTER_BOTTOM);
+    ctx.stroke();
+    ctx.fillStyle = "#8cb4d4";
+    ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "MOVE/AIM: Mouse or A/D + W/S   |   FLASH: Click / Space   |   STROBE: Right-Click / Shift / E   |   P: Pause   |   R: Restart   |   M: Mute",
+      G.ARENA.CX,
+      G.ARENA.FOOTER_BOTTOM + 15
+    );
+  }
+
   G.drawScene = function () {
     const s = G.state;
     s.uiButtons = [];
+    ctx.save();
+    if (s.screenShake > 0) {
+      ctx.translate((Math.random() - 0.5) * s.screenShake, (Math.random() - 0.5) * s.screenShake);
+    }
+
     const strobeFactor = s.strobeActiveTimer > 0 ? Math.min(1, s.strobeActiveTimer / 0.5) : 0;
     drawChamberBackground(strobeFactor);
+
+    if (s.chamberFlash > 0) {
+      ctx.fillStyle = `rgba(126, 249, 255, ${s.chamberFlash * 0.28})`;
+      ctx.fillRect(0, G.ARENA.HUD_TOP, G.ARENA.WIDTH, G.ARENA.FOOTER_BOTTOM - G.ARENA.HUD_TOP);
+    }
+
+    for (const w of s.waves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, w.life / w.maxLife);
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = w.lineWidth;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const trail of s.trails) drawParticleTrail(trail);
     for (const gear of s.gears) drawGearUnit(gear, !gear.frozen && G.isGearAligned(gear), strobeFactor);
+
+    for (const disc of s.discs) {
+      ctx.save();
+      if (disc.history.length > 1) {
+        for (let i = 0; i < disc.history.length; i++) {
+          const p = disc.history[i];
+          ctx.fillStyle = `rgba(110, 248, 255, ${((i + 1) / disc.history.length) * 0.45})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4 * ((i + 1) / disc.history.length), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.translate(disc.x, disc.y);
+      ctx.rotate(disc.spin);
+      ctx.drawImage(G.sprites.disc, -20, -20);
+      ctx.restore();
+    }
+
     drawStroboscopeRig();
+
+    for (const p of s.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const ft of s.floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+      ctx.fillStyle = ft.color;
+      ctx.font = `800 ${Math.round(13 * ft.scale)}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 4;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+    drawHUD();
   };
 })(window);
